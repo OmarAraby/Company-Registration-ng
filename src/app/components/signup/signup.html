@@ -1,0 +1,112 @@
+<div class="signup-container">
+    <div class="signup-card">
+        <div class="form-header">
+            <h1 class="form-title">Create Account</h1>
+            <p class="form-subtitle">Join us and start your business journey</p>
+        </div>
+
+        <div *ngIf="errors.length > 0" class="error-list">
+            <ul>
+                <li *ngFor="let error of errors">{{ error }}</li>
+            </ul>
+        </div>
+
+        <form [formGroup]="signupForm" (ngSubmit)="onSubmit()">
+            <div class="form-grid">
+                <div class="form-group">
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        placeholder="Company Name (Arabic)"
+                        formControlName="companyArabicName"
+                        [class.error]="getFieldError('companyArabicName')"
+                    />
+                    <span class="error-message" *ngIf="getFieldError('companyArabicName')">
+                        {{ getFieldError('companyArabicName') }}
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        placeholder="Company Name (English)"
+                        formControlName="companyEnglishName"
+                        [class.error]="getFieldError('companyEnglishName')"
+                    />
+                    <span class="error-message" *ngIf="getFieldError('companyEnglishName')">
+                        {{ getFieldError('companyEnglishName') }}
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <input 
+                        type="email" 
+                        class="form-control" 
+                        placeholder="Email Address"
+                        formControlName="email"
+                        [class.error]="getFieldError('email')"
+                    />
+                    <span class="error-message" *ngIf="getFieldError('email')">
+                        {{ getFieldError('email') }}
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <input 
+                        type="tel" 
+                        class="form-control" 
+                        placeholder="Phone Number (Optional)"
+                        formControlName="phoneNumber"
+                        [class.error]="getFieldError('phoneNumber')"
+                    />
+                    <span class="error-message" *ngIf="getFieldError('phoneNumber')">
+                        {{ getFieldError('phoneNumber') }}
+                    </span>
+                </div>
+
+                <div class="form-group full-width">
+                    <input 
+                        type="url" 
+                        class="form-control" 
+                        placeholder="Website URL (Optional)"
+                        formControlName="websiteUrl"
+                        [class.error]="getFieldError('websiteUrl')"
+                    />
+                    <span class="error-message" *ngIf="getFieldError('websiteUrl')">
+                        {{ getFieldError('websiteUrl') }}
+                    </span>
+                </div>
+
+                <div class="form-group full-width">
+                    <div class="file-upload">
+                        <input 
+                            type="file" 
+                            id="logo" 
+                            class="file-upload-input"
+                            accept="image/*"
+                            (change)="onFileSelected($event)"
+                        />
+                        <label for="logo" class="file-upload-label">
+                            <span>📎 Upload Company Logo (Optional)</span>
+                        </label>
+                    </div>
+                    <div class="logo-preview" *ngIf="previewUrl">
+                        <img [src]="previewUrl" alt="Logo Preview" />
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn" [disabled]="isLoading">
+                <span *ngIf="!isLoading">Create Account</span>
+                <span *ngIf="isLoading">
+                    <span class="loading-spinner"></span> Creating Account...
+                </span>
+            </button>
+        </form>
+
+        <div class="login-link">
+            <p>Already have an account? <a routerLink="/login">Sign In</a></p>
+        </div>
+    </div>
+</div>

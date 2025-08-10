@@ -1,0 +1,106 @@
+<div class="otp-container">
+    <div class="otp-card">
+        <div class="form-header">
+            <div class="step-indicator">
+                <div class="step" [class.active]="currentStep === 1" [class.completed]="currentStep > 1">1</div>
+                <div class="step" [class.active]="currentStep === 2">2</div>
+            </div>
+            
+            <div class="icon-wrapper">
+                <span *ngIf="currentStep === 1">📧</span>
+                <span *ngIf="currentStep === 2">🔐</span>
+            </div>
+            
+            <h1 class="form-title" *ngIf="currentStep === 1">Verify Your Email</h1>
+            <h1 class="form-title" *ngIf="currentStep === 2">Set Your Password</h1>
+            
+            <p class="form-subtitle" *ngIf="currentStep === 1">
+                We've sent a 6-digit verification code to your email address. Please enter it below to continue.
+            </p>
+            <p class="form-subtitle" *ngIf="currentStep === 2">
+                Create a secure password for your account. Make sure it meets all the requirements below.
+            </p>
+        </div>
+
+        <div class="company-info" *ngIf="companyName && email">
+            <div class="company-name">{{ companyName }}</div>
+            <div class="company-email">{{ email }}</div>
+        </div>
+
+        <div *ngIf="errors.length > 0" class="error-list">
+            <ul>
+                <li *ngFor="let error of errors">{{ error }}</li>
+            </ul>
+        </div>
+
+        <!-- OTP Verification Step -->
+        <form *ngIf="currentStep === 1" [formGroup]="otpForm" (ngSubmit)="onVerifyOtp()">
+            <div class="form-group">
+                <input 
+                    type="text" 
+                    class="form-control otp-input" 
+                    placeholder="000000"
+                    formControlName="otpCode"
+                    maxlength="6"
+                    [class.error]="getOtpError()"
+                />
+                <span class="error-message" *ngIf="getOtpError()">
+                    {{ getOtpError() }}
+                </span>
+            </div>
+
+            <button type="submit" class="submit-btn" [disabled]="isLoading">
+                <span *ngIf="!isLoading">Verify Code</span>
+                <span *ngIf="isLoading">
+                    <span class="loading-spinner"></span> Verifying...
+                </span>
+            </button>
+        </form>
+
+        <!-- Set Password Step -->
+        <form *ngIf="currentStep === 2" [formGroup]="passwordForm" (ngSubmit)="onSetPassword()">
+            <div class="password-requirements">
+                <h4>Password Requirements:</h4>
+                <ul>
+                    <li>• At least 7 characters long</li>
+                    <li>• Contains at least one uppercase letter</li>
+                    <li>• Contains at least one number</li>
+                    <li>• Contains at least one special character</li>
+                </ul>
+            </div>
+
+            <div class="form-group">
+                <input 
+                    type="password" 
+                    class="form-control" 
+                    placeholder="New Password"
+                    formControlName="newPassword"
+                    [class.error]="getPasswordError()"
+                />
+                <span class="error-message" *ngIf="getPasswordError()">
+                    {{ getPasswordError() }}
+                </span>
+            </div>
+
+            <div class="form-group">
+                <input 
+                    type="password" 
+                    class="form-control" 
+                    placeholder="Confirm Password"
+                    formControlName="confirmPassword"
+                    [class.error]="getConfirmPasswordError()"
+                />
+                <span class="error-message" *ngIf="getConfirmPasswordError()">
+                    {{ getConfirmPasswordError() }}
+                </span>
+            </div>
+
+            <button type="submit" class="submit-btn" [disabled]="isLoading">
+                <span *ngIf="!isLoading">Complete Registration</span>
+                <span *ngIf="isLoading">
+                    <span class="loading-spinner"></span> Setting Password...
+                </span>
+            </button>
+        </form>
+    </div>
+</div>

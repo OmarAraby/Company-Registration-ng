@@ -1,0 +1,85 @@
+<div class="home-container">
+    <div class="floating-elements">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+    </div>
+
+    <header class="header">
+        <div class="header-content">
+            <div class="header-actions">
+                <div class="time-display">{{ currentTime }}</div>
+                <button class="logout-btn" (click)="logout()">
+                    <span>🚪</span> Logout
+                </button>
+            </div>
+
+            <div class="logo-section">
+                @if(company?.logoPath){
+                    <img [src]="company?.logoPath" class="company-logo" alt="Company Logo">
+                }
+                @else{
+                    <img src="logo.png" class="default-logo" alt="Default Logo">
+                }
+                <div class="company-name">{{ company?.companyEnglishName }}</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="welcome-card">
+            <div class="greeting">{{ getGreeting() }}</div>
+            <h1 class="welcome-message">
+                Hello, {{ company?.companyEnglishName }}!
+            </h1>
+            
+            <div class="company-details" *ngIf="company">
+                <h2 class="details-title">Company Information</h2>
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Arabic Name</div>
+                        <div class="detail-value">{{ company.companyArabicName }}</div>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <div class="detail-label">English Name</div>
+                        <div class="detail-value">{{ company.companyEnglishName }}</div>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <div class="detail-label">Email</div>
+                        <div class="detail-value">{{ company.email }}</div>
+                    </div>
+                    
+                    <div class="detail-item" *ngIf="company.phoneNumber">
+                        <div class="detail-label">Phone</div>
+                        <div class="detail-value">{{ company.phoneNumber }}</div>
+                    </div>
+                    
+                    <div class="detail-item" *ngIf="company.websiteUrl">
+                        <div class="detail-label">Website</div>
+                        <div class="detail-value">
+                            <a [href]="company.websiteUrl" target="_blank" style="color: white; text-decoration: underline;">
+                                {{ company.websiteUrl }}
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <div class="detail-label">Status</div>
+                        <div class="detail-value">
+                            <span class="status-badge">
+                                <span>✓</span> Verified
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <div class="detail-label">Member Since</div>
+                        <div class="detail-value">{{ company.createdAt | date:'mediumDate' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
