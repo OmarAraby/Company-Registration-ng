@@ -8,12 +8,6 @@
             <h1 class="form-title">Sign In</h1>
         </div>
 
-        <div *ngIf="errors.length > 0" class="error-list">
-            <ul>
-                <li *ngFor="let error of errors">{{ error }}</li>
-            </ul>
-        </div>
-
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
             <div class="form-group">
                 <input 
@@ -41,9 +35,10 @@
                 </span>
             </div>
 
-            <button type="submit" class="submit-btn" [disabled]="isLoading">
-                <span *ngIf="!isLoading">Sign In</span>
-                <span *ngIf="isLoading">
+            <!-- Updated to use signal() -->
+            <button type="submit" class="submit-btn" [disabled]="isLoading()">
+                <span *ngIf="!isLoading()">Sign In</span>
+                <span *ngIf="isLoading()">
                     <span class="loading-spinner"></span> Signing In...
                 </span>
             </button>

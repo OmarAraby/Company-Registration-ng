@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CompanyService } from '../../core/services/company.service';
 import { Router } from '@angular/router';
 import { LoginRequest } from '../../core/models/company.models';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-login',
@@ -14,13 +15,17 @@ import { RouterModule } from '@angular/router';
 })
 export class Login {
   loginForm: FormGroup;
-  isLoading = false;
-  errors: string[] = [];
+  
+  // Use signals for reactive state management
+  isLoading = signal(false);
+  errors = signal<string[]>([]);
+  errorNotification = signal<string | null>(null);
 
   constructor(
     private fb: FormBuilder,
     private companyService: CompanyService,
-    private router: Router
+    private router: Router,
+    private notificationService: NotificationService
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -30,36 +35,54 @@ export class Login {
 
   onSubmit(): void {
     if (this.loginForm.valid) {
-      this.isLoading = true;
-      this.errors = [];
-
+      // Update signals - this will automatically trigger change detection
+      this.isLoading.set(true);
+      this.errors.set([]);
+      this.errorNotification.set(null);
+  
       const loginData: LoginRequest = this.loginForm.value;
-
+  
       this.companyService.login(loginData).subscribe({
         next: (response) => {
-          this.isLoading = false;
+          this.isLoading.set(false);
+          
           if (response.success && response.data) {
+            this.notificationService.showSuccess('Login Successful', 'Welcome back!');
             this.router.navigate(['/home']);
           } else {
-            this.errors = ['Invalid email or password'];
+            const errorMsg = 'Invalid email or password';
+            this.errors.set([errorMsg]);
+            this.errorNotification.set(errorMsg);
+            this.notificationService.showError('Login Failed', errorMsg);
           }
         },
         error: (error) => {
-          this.isLoading = false;
-          if (error.status === 401) {
-            this.errors = ['Invalid email or password'];
+          this.isLoading.set(false);
+          
+          console.error('Login error:', error);
+          
+          let errorMessages: string[];
+          let errorNotificationMsg: string;
+          
+          if (error.status === 400 || error.status === 401) {
+            errorMessages = ['Invalid email or password'];
+            errorNotificationMsg = 'Invalid email or password';
           } else if (error.error?.errors) {
-            this.errors = error.error.errors.map((e: any) => e.message);
+            errorMessages = error.error.errors.map((e: any) => e.message);
+            errorNotificationMsg = errorMessages.join(', ');
           } else {
-            this.errors = ['An error occurred. Please try again.'];
+            errorMessages = ['An error occurred. Please try again.'];
+            errorNotificationMsg = 'An error occurred. Please try again.';
           }
-        },
-        complete: () => {
-          this.isLoading = false;
+          
+          this.errors.set(errorMessages);
+          this.errorNotification.set(errorNotificationMsg);
+          this.notificationService.showError('Login Failed', errorNotificationMsg);
         }
       });
     } else {
       this.markFormGroupTouched();
+      this.notificationService.showWarning('Validation Error', 'Please fill in all required fields');
     }
   }
 

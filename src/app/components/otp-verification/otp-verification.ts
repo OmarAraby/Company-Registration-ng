@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CompanyService } from '../../core/services/company.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { Router } from '@angular/router';
 import { VerifyOtpRequest } from '../../core/models/company.models';
 import { SetPasswordRequest } from '../../core/models/company.models';
@@ -17,9 +18,12 @@ import { ReactiveFormsModule } from '@angular/forms';
 export class OtpVerification implements OnInit {
   otpForm: FormGroup;
   passwordForm: FormGroup;
-  isLoading = false;
-  errors: string[] = [];
-  currentStep = 1; // 1: OTP verification, 2: Set password
+  
+  // Use signals for reactive state management
+  isLoading = signal(false);
+  errors = signal<string[]>([]);
+  currentStep = signal(1); // 1: OTP verification, 2: Set password
+  
   companyId: number = 0;
   email: string = '';
   companyName: string = '';
@@ -27,6 +31,7 @@ export class OtpVerification implements OnInit {
   constructor(
     private fb: FormBuilder,
     private companyService: CompanyService,
+    private notificationService: NotificationService,
     private router: Router
   ) {
     this.otpForm = this.fb.group({
@@ -68,8 +73,8 @@ export class OtpVerification implements OnInit {
 
   onVerifyOtp(): void {
     if (this.otpForm.valid) {
-      this.isLoading = true;
-      this.errors = [];
+      this.isLoading.set(true);
+      this.errors.set([]);
 
       const otpData: VerifyOtpRequest = {
         companyId: this.companyId,
@@ -78,27 +83,43 @@ export class OtpVerification implements OnInit {
 
       this.companyService.verifyOtp(otpData).subscribe({
         next: (response) => {
-          this.isLoading = false;
+          this.isLoading.set(false);
+          
           if (response.success) {
-            this.currentStep = 2;
+            this.currentStep.set(2);
+            this.notificationService.showSuccess('OTP Verified', 'Now set your password');
+          } else {
+            const errorMsg = 'Invalid or expired OTP code';
+            this.errors.set([errorMsg]);
+            this.notificationService.showError('Verification Failed', errorMsg);
           }
         },
         error: (error) => {
-          this.isLoading = false;
+          this.isLoading.set(false);
+          
+          console.error('OTP verification error:', error);
+          
+          let errorMessages: string[];
           if (error.error?.errors) {
-            this.errors = error.error.errors.map((e: any) => e.message);
+            errorMessages = error.error.errors.map((e: any) => e.message);
           } else {
-            this.errors = ['Invalid or expired OTP code'];
+            errorMessages = ['Invalid or expired OTP code'];
           }
+          
+          this.errors.set(errorMessages);
+          this.notificationService.showError('Verification Failed', errorMessages.join(', '));
         }
       });
+    } else {
+      this.markOtpFormTouched();
+      this.notificationService.showWarning('Validation Error', 'Please enter a valid 6-digit OTP code');
     }
   }
 
   onSetPassword(): void {
     if (this.passwordForm.valid) {
-      this.isLoading = true;
-      this.errors = [];
+      this.isLoading.set(true);
+      this.errors.set([]);
 
       const passwordData: SetPasswordRequest = {
         companyId: this.companyId,
@@ -109,23 +130,53 @@ export class OtpVerification implements OnInit {
 
       this.companyService.setPassword(passwordData).subscribe({
         next: (response) => {
-          this.isLoading = false;
+          this.isLoading.set(false);
+          
           if (response.success) {
+            this.notificationService.showSuccess('Password Set Successfully', 'You can now login with your credentials');
             this.router.navigate(['/login'], {
               queryParams: { registered: 'true' }
             });
+          } else {
+            const errorMsg = 'An error occurred while setting password';
+            this.errors.set([errorMsg]);
+            this.notificationService.showError('Password Setup Failed', errorMsg);
           }
         },
         error: (error) => {
-          this.isLoading = false;
+          this.isLoading.set(false);
+          
+          console.error('Set password error:', error);
+          
+          let errorMessages: string[];
           if (error.error?.errors) {
-            this.errors = error.error.errors.map((e: any) => e.message);
+            errorMessages = error.error.errors.map((e: any) => e.message);
           } else {
-            this.errors = ['An error occurred while setting password'];
+            errorMessages = ['An error occurred while setting password'];
           }
+          
+          this.errors.set(errorMessages);
+          this.notificationService.showError('Password Setup Failed', errorMessages.join(', '));
         }
       });
+    } else {
+      this.markPasswordFormTouched();
+      this.notificationService.showWarning('Validation Error', 'Please fill in all required fields correctly');
     }
+  }
+
+  private markOtpFormTouched(): void {
+    Object.keys(this.otpForm.controls).forEach(key => {
+      const control = this.otpForm.get(key);
+      control?.markAsTouched();
+    });
+  }
+
+  private markPasswordFormTouched(): void {
+    Object.keys(this.passwordForm.controls).forEach(key => {
+      const control = this.passwordForm.get(key);
+      control?.markAsTouched();
+    });
   }
 
   getOtpError(): string {
@@ -157,5 +208,4 @@ export class OtpVerification implements OnInit {
     }
     return '';
   }
-
 }

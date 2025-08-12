@@ -4,6 +4,7 @@ import { CompanyService } from '../../core/services/company.service';
 import { Router, RouterModule } from '@angular/router';
 import { CompanySignUpRequest } from '../../core/models/company.models';
 import { CommonModule } from '@angular/common';
+import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-signup',
@@ -22,7 +23,9 @@ export class Signup {
   constructor(
     private fb: FormBuilder,
     private companyService: CompanyService,
-    private router: Router  ) {
+    private router: Router,
+    private notificationService: NotificationService
+  ) {
     this.signupForm = this.fb.group({
       companyArabicName: ['', [Validators.required, Validators.maxLength(255)]],
       companyEnglishName: ['', [Validators.required, Validators.maxLength(255)]],
@@ -31,19 +34,20 @@ export class Signup {
       websiteUrl: ['', [Validators.pattern(/^https?:\/\/.+/)]],
     });
   }
+
   onFileSelected(event: any): void {
     const file = event.target.files[0];
     if (file) {
       // Validate file type
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
       if (!allowedTypes.includes(file.type)) {
-        this.errors = ['Please select a valid image file (JPG, JPEG, PNG)'];
+        this.notificationService.showError('Invalid File', 'Please select a valid image file (JPG, JPEG, PNG)');
         return;
       }
 
       // Validate file size (15MB)
       if (file.size > 15 * 1024 * 1024) {
-        this.errors = ['File size must not exceed 15MB'];
+        this.notificationService.showError('File Too Large', 'File size must not exceed 15MB');
         return;
       }
 
@@ -57,6 +61,7 @@ export class Signup {
       reader.readAsDataURL(file);
     }
   }
+
   onSubmit(): void {
     if (this.signupForm.valid) {
       this.isLoading = true;
@@ -71,6 +76,7 @@ export class Signup {
         next: (response) => {
           this.isLoading = false;
           if (response.success && response.data) {
+            this.notificationService.showSuccess('Success', 'Account created successfully! Please verify your email.');
             // Navigate to OTP verification with company data
             this.router.navigate(['/verify-otp'], {
               state: { 
@@ -84,14 +90,16 @@ export class Signup {
         error: (error) => {
           this.isLoading = false;
           if (error.error?.errors) {
-            this.errors = error.error.errors.map((e: any) => e.message);
+            const errorMessages = error.error.errors.map((e: any) => e.message);
+            this.notificationService.showError('Registration Failed', errorMessages.join(', '));
           } else {
-            this.errors = ['An unexpected error occurred. Please try again.'];
+            this.notificationService.showError('Error', 'An unexpected error occurred. Please try again.');
           }
         }
       });
     } else {
       this.markFormGroupTouched();
+      this.notificationService.showWarning('Validation Error', 'Please fill in all required fields correctly');
     }
   }
 
@@ -105,12 +113,12 @@ export class Signup {
   getFieldError(fieldName: string): string {
     const control = this.signupForm.get(fieldName);
     if (control?.errors && control.touched) {
-      if (control.errors['required']) return `${fieldName} is required`;
-      if (control.errors['email']) return 'Invalid email format';
-      if (control.errors['maxlength']) return `${fieldName} is too long`;
+      if (control.errors['required']) return 'This field is required';
+      if (control.errors['email']) return 'Please enter a valid email';
+      if (control.errors['maxlength']) return 'Exceeded maximum length';
       if (control.errors['pattern']) {
-        if (fieldName === 'phoneNumber') return 'Invalid phone number format';
-        if (fieldName === 'websiteUrl') return 'Invalid website URL format';
+        if (fieldName === 'phoneNumber') return 'Please enter a valid phone number';
+        if (fieldName === 'websiteUrl') return 'Please enter a valid URL starting with http:// or https://';
       }
     }
     return '';

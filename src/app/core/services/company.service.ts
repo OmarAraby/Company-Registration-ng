@@ -1,7 +1,7 @@
 // src/app/services/company.service.ts
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { BehaviorSubject, Observable, tap, map, catchError, of } from 'rxjs';
 import { CompanyResponse, CompanySignUpRequest, LoginRequest, SetPasswordRequest, VerifyOtpRequest } from '../models/company.models';
 import { APIResult } from '../models/api-models';
 import { environment } from '../../../environments/environment';
@@ -51,19 +51,22 @@ export class CompanyService {
   }
 
   login(loginData: LoginRequest): Observable<APIResult<CompanyResponse>> {
-    return this.http.post<APIResult<CompanyResponse>>(`${this.API_URL}/login`, loginData)
-      .pipe(
-        tap(response => {
-          if (response.success && response.data) {
-            // Ensure logoPath is a full URL if it exists
-            // if (response.data.logoPath && !response.data.logoPath.startsWith('http')) {
-            //   response.data.logoPath = `${environment.apiUrl}/${response.data.logoPath}`;
-            // }
+    return this.http.post<APIResult<CompanyResponse>>(
+      `${this.API_URL}/login`, 
+      loginData
+    ).pipe(
+      tap({
+        next: (response) => {
+          if (response?.success && response.data) {
             localStorage.setItem('currentCompany', JSON.stringify(response.data));
             this.currentCompanySubject.next(response.data);
           }
-        })
-      );
+        },
+        error: (error) => {
+          console.error('Login error:', error); // ✅ Logs the error
+        }
+      })
+    );
   }
 
   getCompanyById(id: number): Observable<APIResult<CompanyResponse>> {
